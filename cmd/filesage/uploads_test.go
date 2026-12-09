@@ -1019,6 +1019,43 @@ func TestUploadPublicationRecoveryAfterCommitBeforeSuccessRecord(t *testing.T) {
 	}
 }
 
+func TestColdPublicationStatusReadDoesNotCacheSnapshot(t *testing.T) {
+	metadata, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "filesage.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer metadata.Close()
+
+	event := upload.Event{Kind: upload.UploadCompleted, UploadID: "0123456789abcdef0123456789abcdef"}
+	writer := newPublicationManager(nil, nil, nil, metadata)
+	before := newPublicationResult(event)
+	before.Status = publicationRunning
+	before.CandidatePath = "docs/same.bin"
+	if err := writer.persist(before); err != nil {
+		t.Fatal(err)
+	}
+
+	reader := newPublicationManager(nil, nil, nil, metadata)
+	got, err := reader.loadResult(event.UploadID)
+	if err != nil || got.Status != publicationRunning {
+		t.Fatalf("load running publication = %#v, err = %v", got, err)
+	}
+	if _, cached := reader.results[event.UploadID]; cached {
+		t.Fatal("a cold status read must not publish a snapshot to the writer's cache")
+	}
+
+	after := before
+	after.Status = publicationSucceeded
+	after.PublishedPath = after.CandidatePath
+	if err := writer.persist(after); err != nil {
+		t.Fatal(err)
+	}
+	got, err = reader.loadResult(event.UploadID)
+	if err != nil || got.Status != publicationSucceeded || got.PublishedPath != after.PublishedPath {
+		t.Fatalf("load completed publication = %#v, err = %v", got, err)
+	}
+}
+
 func TestConcurrentUploadsReceiveUniqueNames(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows file store currently fails closed when atomic no-replace publication is unavailable")
