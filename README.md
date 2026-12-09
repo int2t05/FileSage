@@ -41,7 +41,7 @@ and [GitHub Releases](https://github.com/int2t05/FileSage/releases).
 
 ## Getting started
 
-Requirements: Linux, Go 1.27.3 or newer, Node.js 24 and npm. Optional system
+Requirements: Linux, Go 1.27.5 or newer, Node.js 24 and npm. Optional system
 tools enable formats and operations such as Office conversion, OCR, video
 posters and 7-Zip archives; see [deployment](docs/DEPLOYMENT.md).
 
