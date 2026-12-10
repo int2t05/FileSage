@@ -621,9 +621,8 @@ func (manager *publicationManager) loadResult(uploadID string) (publicationResul
 	if err := json.Unmarshal([]byte(record.RequestText), &result); err != nil || result.UploadID != uploadID {
 		return publicationResult{}, errors.New("stored upload publication state is invalid")
 	}
-	manager.mu.Lock()
-	manager.results[uploadID] = result
-	manager.mu.Unlock()
+	// Only persistLocked updates the cache. This disk snapshot may be older
+	// than a publication state saved while the read was in progress.
 	return result, nil
 }
 
